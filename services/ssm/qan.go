@@ -71,6 +71,8 @@ const (
 // QANCommandError for errors returned by QAN API
 type QANCommandError error
 
+var ErrDuplicateQANInstance error = errors.Errorf("duplicated QAN instance")
+
 // zero time of QAN database
 var qanDeletedTimeZero = time.Unix(1, 0)
 
@@ -519,6 +521,11 @@ func (svc *Service) addInstanceToServer(ctx context.Context, qanURL *url.URL, in
 
 	rb, _ = httputil.DumpResponse(resp, true)
 
+	if resp.StatusCode == http.StatusConflict {
+		logger.Get(ctx).WithField("component", "qan").Errorf("addInstanceToServer response:\n\n%s\n", rb)
+		return ErrDuplicateQANInstance
+	}
+
 	if resp.StatusCode != 201 {
 		logger.Get(ctx).WithField("component", "qan").Errorf("addInstanceToServer response:\n\n%s\n", rb)
 		return errors.Errorf("unexpected QAN response status code %d", resp.StatusCode)
@@ -672,6 +679,7 @@ func (svc *Service) AddQAN(
 	engineVersion string,
 	qanAgent *models.QanAgent,
 	defaultConfig config.QAN,
+	updateOnConflict bool,
 ) error {
 	qanURL, err := svc.ensureQANAgentIsRegistered(ctx)
 	if err != nil {
@@ -696,7 +704,21 @@ func (svc *Service) AddQAN(
 		Version:    engineVersion,
 		Deleted:    qanDeletedTimeZero,
 	}
-	if err = svc.addInstanceToServer(ctx, qanURL, instance); err != nil {
+	if err = svc.addInstanceToServer(ctx, qanURL, instance); err == ErrDuplicateQANInstance && updateOnConflict {
+		if instances, err := svc.getInstances(ctx, qanURL); err != nil {
+			return err
+		} else {
+			for _, inst := range instances {
+				if inst.Name == instance.Name && inst.Subsystem == instance.Subsystem {
+					instance.UUID = inst.UUID
+					break
+				}
+			}
+		}
+		if err = svc.updateInstance(ctx, qanURL, instance); err != nil {
+			return err
+		}
+	} else if err != nil {
 		return err
 	}
 

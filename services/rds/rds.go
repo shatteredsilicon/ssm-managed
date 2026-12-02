@@ -728,12 +728,12 @@ func (svc *Service) addQanAgent(ctx context.Context, tx *reform.TX, service *mod
 	// start or reconfigure qan-agent
 	if service.IsPg() {
 		s := svc.PostgreSQLServiceFromRDSService(service)
-		if err = svc.SSM.AddQAN(ctx, node.Name, "postgresql", agent.PostgreSQLDSN(s), *service.EngineVersion, agent, defaultPostgreSQLQANConfig); err != nil {
+		if err = svc.SSM.AddQAN(ctx, node.Name, "postgresql", agent.PostgreSQLDSN(s), *service.EngineVersion, agent, defaultPostgreSQLQANConfig, false); err != nil {
 			return err
 		}
 	} else {
 		s := svc.MySQLServiceFromRDSService(service)
-		if err = svc.SSM.AddQAN(ctx, node.Name, "mysql", models.MySQLDSN(*s.Address, *s.Port, *agent.ServiceUsername, *agent.ServicePassword), *service.EngineVersion, agent, defaultMySQLQANConfig); err != nil {
+		if err = svc.SSM.AddQAN(ctx, node.Name, "mysql", models.MySQLDSN(*s.Address, *s.Port, *agent.ServiceUsername, *agent.ServicePassword), *service.EngineVersion, agent, defaultMySQLQANConfig, false); err != nil {
 			return err
 		}
 	}

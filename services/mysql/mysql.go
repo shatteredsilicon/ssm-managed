@@ -405,7 +405,7 @@ func (svc *Service) addQanAgent(
 		if node.Type == models.SSMServerNodeType {
 			nodeName = string(node.Type) // ssm-server node uses type as name
 		}
-		if err = svc.SSM.AddQAN(ctx, nodeName, "mysql", models.MySQLDSN(*service.Address, *service.Port, *agent.ServiceUsername, *agent.ServicePassword), *service.EngineVersion, agent, *qanConfig); err != nil {
+		if err = svc.SSM.AddQAN(ctx, nodeName, "mysql", models.MySQLDSN(*service.Address, *service.Port, *agent.ServiceUsername, *agent.ServicePassword), *service.EngineVersion, agent, *qanConfig, node.Type == models.SSMServerNodeType); err != nil {
 			return err
 		}
 
