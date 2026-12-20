@@ -47,11 +47,11 @@ import (
 )
 
 const (
-	defaultOrgID              = 1
-	defaultAlertRuleNamespace = "Alerts"
-	defaultDatasource         = "Prometheus"
-	defaultNoDataState        = "NoData"
-	defaultExecErrState       = "Alerting"
+	defaultOrgID                 = 1
+	defaultAlertRuleNamespaceUID = "alerts"
+	defaultDatasource            = "Prometheus"
+	defaultNoDataState           = "NoData"
+	defaultExecErrState          = "Alerting"
 )
 
 const (
@@ -414,13 +414,10 @@ func (c *Client) EnableHealthAlerts(ctx context.Context, instance string, catego
 	}
 
 	param := alertRuleParam{
-		Instance: instance,
+		Instance:     instance,
+		NamespaceUID: defaultAlertRuleNamespaceUID,
 	}
 	err = db.QueryRowContext(ctx, "SELECT uid FROM data_source WHERE org_id = ? AND name = ?", defaultOrgID, defaultDatasource).Scan(&param.DatasourceUID)
-	if err != nil {
-		return err
-	}
-	err = db.QueryRowContext(ctx, "SELECT uid FROM dashboard WHERE org_id = ? AND folder_id = 0 AND title = ?", defaultOrgID, defaultAlertRuleNamespace).Scan(&param.NamespaceUID)
 	if err != nil {
 		return err
 	}
